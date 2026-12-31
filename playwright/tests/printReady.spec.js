@@ -58,3 +58,25 @@ test('Check printed page details', async ({ page }) => {
   await expect(link).toHaveClass('js-hasPrintLinkRef');
   await expect(page.locator('.js-printready-links-list')).toContainText('/fake-internal-link');
  });
+
+test('Check external link with a host that starts with the origin is listed', async ({ page }) => {
+  // the test site is served from http://127.0.0.1:8080, so this host shares the
+  // origin as a string prefix while still being a different origin
+  const lookalikeUrl = 'http://127.0.0.1:80801/lookalike-external-link';
+
+  await page.evaluate((url) => {
+    const link = document.createElement('a');
+    link.id = 'lookalike-external-link';
+    link.href = url;
+    link.textContent = 'Look-alike external link';
+    document.querySelector('.main-content').appendChild(link);
+  }, lookalikeUrl);
+
+  const list = await page.evaluate(async () => {
+    const { generateListOfPageLinks } = await import('/src/printready-base.js');
+    const result = generateListOfPageLinks('#lookalike-external-link', null, true);
+    return result === null ? null : result.innerText;
+  });
+
+  expect(list).toContain(lookalikeUrl);
+});

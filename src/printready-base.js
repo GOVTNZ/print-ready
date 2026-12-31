@@ -203,9 +203,16 @@ function handleLink(linkElement, externalOnly) {
 
   let isExternalOrSpecialLink = null;
 
-  // Check link is not internal
-  if ( !href.startsWith(baseUrl) ) { 
-    isExternalOrSpecialLink = true; 
+  // Check link is not internal. Compare origins rather than string prefixes, so a
+  // host such as example.com.example.net is not treated as the same site.
+  let linkOrigin = null;
+  try {
+    linkOrigin = new URL(href).origin;
+  } catch (error) {
+    linkOrigin = null;
+  }
+  if (linkOrigin !== baseUrl) {
+    isExternalOrSpecialLink = true;
   }
   
   if (externalOnly && !isExternalOrSpecialLink) return null;
